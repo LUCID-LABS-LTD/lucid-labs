@@ -18,6 +18,10 @@ function staticChecks() {
   const visible = html.replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!/lagos|nigeria/i.test(visible), 'page must not mention Lagos or Nigeria');
   assert.ok(!/chibugo/i.test(html), 'old team names or surnames still on the page');
+  const mails = [...html.matchAll(/mailto:([^?"&]+)/g)].map(m => m[1]);
+  assert.ok(mails.length > 0 && mails.every(m => m === 'hello@lucidlabsltd.com'), 'every mailto must use the general hello@ contact');
+  const who = [...visible.matchAll(/<div class="who">([^<]+)<\/div>/g)].map(m => m[1]);
+  assert.deepEqual(who, ['Client lead', 'dist0rted777'], 'team cards must use role labels or the dist0rted777 handle only');
   for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'])
     assert.ok(visible.includes(`"${tag}"`), `missing ${tag} meta tag`);
   assert.ok(/<title>[^<]+<\/title>/.test(visible) && visible.includes('name="description"'), 'missing title or description');
