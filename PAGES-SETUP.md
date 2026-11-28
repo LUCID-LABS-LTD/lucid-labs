@@ -145,7 +145,7 @@ autonomous systems and AI hardware for agriculture, security, and child safety.
 
 ### 2.7 Post-creation admin tasks
 - [ ] Go to page Settings → invite 2-3 trusted contacts as additional admins (backup access — do this even solo, use a trusted mentor/advisor/co-founder-to-be as a safety net)
-- [ ] Click "Invite connections to follow" and send to your existing LinkedIn network (start with people who'd genuinely care — mentors, professors, university network, fellow engineers)
+- [ ] Click "Invite connections to follow" and send to your existing LinkedIn network (start with people who'd genuinely care — mentors, professors, fellow engineers)
 - [ ] Turn ON page notifications for yourself (Settings → Notifications) so you never miss a comment or message
 - [ ] Publish the page (toggle from "unpublished/draft" to live, if LinkedIn shows this option)
 

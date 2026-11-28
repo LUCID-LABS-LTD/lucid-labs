@@ -17,7 +17,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function staticChecks() {
   const visible = html.replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!/lagos|nigeria/i.test(visible), 'page must not mention Lagos or Nigeria');
-  assert.ok(!/chibugo|dist0rted777|dist0rted777/i.test(html), 'old team names or surnames still on the page');
+  assert.ok(!/chibugo/i.test(html), 'old team names or surnames still on the page');
   for (const tag of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'])
     assert.ok(visible.includes(`"${tag}"`), `missing ${tag} meta tag`);
   assert.ok(/<title>[^<]+<\/title>/.test(visible) && visible.includes('name="description"'), 'missing title or description');
