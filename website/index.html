@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <style>
+    <style>
     :root {
       --bg: #0b0a08;
       --bg-2: #12100c;
@@ -41,7 +41,8 @@
       --pad: clamp(1.1rem, 4vw, 2.5rem);
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    html, body { margin: 0; color: var(--ink); }
+    html { background: var(--bg); overflow-x: hidden; }
     body {
       font-family: var(--mono);
       min-height: 100vh;
@@ -50,18 +51,23 @@
       flex-direction: column;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      background:
+        linear-gradient(rgba(255,176,0,0.035) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(90deg, rgba(255,176,0,0.035) 1px, transparent 1px) 0 0 / 44px 44px,
+        var(--bg);
     }
     a { color: inherit; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 
-    /* Background: live signal field + CRT layers */
-    #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    /* Background layers: spinning ASCII torus, CRT scanlines, sweep */
+    #ascii { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     .crt {
       position: fixed; inset: 0; z-index: 1; pointer-events: none;
       background:
-        repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px),
-        radial-gradient(ellipse at 50% 38%, rgba(255,176,0,0.10), transparent 55%),
-        radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%);
+        repeating-linear-gradient(to bottom, rgba(255,255,255,0.028) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 70% 40%, rgba(255,176,0,0.09), transparent 55%),
+        radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.78) 100%);
     }
     .sweep {
       position: fixed; left: 0; right: 0; top: -20vh; height: 20vh; z-index: 1; pointer-events: none;
@@ -70,14 +76,25 @@
     }
     @keyframes sweep { to { transform: translateY(140vh); } }
 
-    header, main, footer { position: relative; z-index: 2; }
+    /* HUD corner brackets */
+    .hud i { position: fixed; z-index: 3; width: 22px; height: 22px; border: 0 solid rgba(255,176,0,0.55); pointer-events: none; }
+    .hud i:nth-child(1) { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; }
+    .hud i:nth-child(2) { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; }
+    .hud i:nth-child(3) { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; }
+    .hud i:nth-child(4) { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; }
+    .coords {
+      position: fixed; z-index: 3; left: 14px; top: 50%; transform: translateY(-50%) rotate(180deg);
+      writing-mode: vertical-rl; font-size: 0.62rem; letter-spacing: 0.3em; color: rgba(138,130,114,0.7); pointer-events: none;
+    }
+
+    header, main, footer, .ticker { position: relative; z-index: 2; }
 
     /* Top bar */
     header {
       display: flex; align-items: center; justify-content: space-between; gap: 1rem;
       padding: 1rem var(--pad);
       border-bottom: 1px solid var(--line);
-      background: rgba(11,10,8,0.55);
+      background: rgba(11,10,8,0.6);
       backdrop-filter: blur(6px);
       font-size: 0.78rem; letter-spacing: 0.08em;
     }
@@ -90,23 +107,32 @@
     /* Hero */
     main {
       flex: 1;
-      width: 100%; max-width: 1080px; margin: 0 auto;
-      padding: clamp(2rem, 7vh, 5rem) var(--pad) 2.5rem;
-      display: flex; flex-direction: column; justify-content: center;
+      width: 100%; max-width: 1240px; margin: 0 auto;
+      padding: clamp(2rem, 7vh, 4.5rem) var(--pad) 2.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      column-gap: 3rem;
     }
+    .copy { container-type: inline-size; min-width: 0; }
+    .side { display: none; }
+    .slot { position: absolute; pointer-events: none; }
     .eyebrow { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.14em; margin: 0 0 1.4rem; }
     .eyebrow b { color: var(--accent); font-weight: 500; }
     h1 {
       margin: 0;
       font-weight: 800;
-      font-size: clamp(1.9rem, 8.4vw, 5.6rem);
-      line-height: 1.02;
+      font-size: clamp(1.8rem, 8.4vw, 4.4rem);
+      font-size: clamp(1.8rem, 9.4cqi, 4.4rem);
+      line-height: 1.04;
       letter-spacing: -0.01em;
       text-transform: uppercase;
-      min-height: 3.06em;
+      min-height: 3.12em;
+      text-shadow: 0 0 18px rgba(11,10,8,0.9);
     }
-    h1 .line { display: block; }
+    h1 .line { display: block; white-space: nowrap; }
     h1 .hot { color: var(--accent); text-shadow: 0 0 28px rgba(255,176,0,0.45); }
+    h1 .sc { color: var(--muted); }
     .caret { display: inline-block; width: 0.5em; height: 0.82em; background: var(--accent); margin-left: 0.08em; vertical-align: -0.04em; box-shadow: 0 0 18px rgba(255,176,0,0.6); animation: blink 1s steps(1) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
     .glitch { animation: glitch 5.5s infinite; }
@@ -118,11 +144,11 @@
 
     .sub {
       font-family: var(--sans);
-      font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+      font-size: clamp(1.05rem, 2.4vw, 1.25rem);
       line-height: 1.5;
-      color: var(--ink);
       max-width: 34em;
-      margin: 1.6rem 0 2rem;
+      margin: 1.5rem 0 1.9rem;
+      text-shadow: 0 0 12px rgba(11,10,8,0.95);
     }
     .sub strong { font-family: var(--mono); font-weight: 700; letter-spacing: 0.02em; }
     .sub .hot { color: var(--accent); }
@@ -132,13 +158,15 @@
       max-width: 640px;
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: rgba(18,16,12,0.88);
+      background: rgba(18,16,12,0.92);
       box-shadow: 0 0 0 1px rgba(255,176,0,0.06), 0 30px 80px rgba(0,0,0,0.6), 0 0 60px var(--accent-glow);
       overflow: hidden;
+      position: relative;
     }
     .term-bar { display: flex; align-items: center; gap: 6px; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.7rem; letter-spacing: 0.1em; }
     .term-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: inline-block; }
     .term-bar span { margin-left: 0.5rem; }
+    .term-bar em { margin-left: auto; font-style: normal; color: var(--accent); }
     form { display: flex; gap: 0.6rem; padding: 0.8rem; flex-wrap: wrap; }
     .field { flex: 1 1 260px; display: flex; align-items: center; gap: 0.55rem; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); transition: border-color .2s, box-shadow .2s; }
     .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,176,0,0.15); }
@@ -151,39 +179,44 @@
     }
     input[type=email]::placeholder { color: #5d574b; }
     button {
-      flex: 0 0 auto;
+      flex: 0 0 auto; position: relative;
       font: 800 0.92rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
       color: #0b0a08; background: var(--accent);
       border: 0; border-radius: 8px; padding: 0.95rem 1.3rem; cursor: pointer;
       box-shadow: 0 0 24px rgba(255,176,0,0.35);
       transition: transform .15s, box-shadow .15s;
     }
-    button:hover { transform: translateY(-1px); box-shadow: 0 0 34px rgba(255,176,0,0.55); }
-    button:disabled { opacity: 0.6; cursor: progress; transform: none; }
-    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 0 34px rgba(255,176,0,0.55); animation: btnglitch .35s steps(2) 1; }
+    @keyframes btnglitch { 50% { transform: translate(2px,-1px) skewX(-4deg); box-shadow: -3px 0 rgba(63,191,107,0.5), 3px 0 rgba(255,60,0,0.5); } }
+    button:disabled { opacity: 0.7; cursor: progress; transform: none; animation: none; }
     .out { padding: 0 0.95rem 0.9rem; font-size: 0.8rem; line-height: 1.6; color: var(--muted); min-height: 1.6em; }
-    .out .ok { color: var(--accent); }
+    .out .ok, .out .hot { color: var(--accent); }
     .out .err { color: #ff6b4a; }
-    .out .hot { color: var(--accent); }
     .term.done form { display: none; }
     .term.done .out { padding-top: 0.9rem; font-size: 0.95rem; color: var(--ink); }
 
+    /* Desktop: torus + live readout in the right column */
+    .readout {
+      border: 1px solid var(--line); border-radius: 10px; background: rgba(18,16,12,0.72);
+      font-size: 0.7rem; letter-spacing: 0.1em; line-height: 1.9; padding: 0.8rem 1rem; color: var(--muted);
+    }
+    .readout .h { color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+    .readout .row { display: flex; justify-content: space-between; gap: 1rem; }
+    .readout b { color: var(--accent); font-weight: 500; }
+    .readout .log { color: var(--muted); height: 3.8em; overflow: hidden; margin-top: 0.3rem; border-top: 1px dashed var(--line); padding-top: 0.3rem; }
+
     /* What's being built */
-    .modules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-top: 2.6rem; max-width: 980px; }
-    .mod { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; background: rgba(18,16,12,0.6); font-size: 0.72rem; letter-spacing: 0.08em; }
+    .modules { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-top: 2.6rem; }
+    .mod { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; background: rgba(18,16,12,0.7); font-size: 0.72rem; letter-spacing: 0.08em; transition: border-color .2s, transform .2s; }
+    .mod:hover { border-color: rgba(255,176,0,0.5); transform: translateY(-2px); }
     .mod .n { color: var(--muted); }
     .mod h2 { margin: 0.45rem 0 0.35rem; font-size: 0.92rem; letter-spacing: 0.08em; font-weight: 700; }
     .mod .st { color: var(--accent); }
+    .mod .ab { display: block; margin-top: 0.55rem; color: var(--accent); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-shadow: 0 0 8px rgba(255,176,0,0.5); }
     .mod.redacted h2 { color: var(--muted); letter-spacing: 0; }
-    .bar { height: 3px; margin-top: 0.7rem; background: var(--line); border-radius: 2px; overflow: hidden; }
-    .bar i { display: block; height: 100%; width: 40%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: load 2.8s ease-in-out infinite alternate; }
-    .mod:nth-child(2) .bar i { animation-delay: -0.9s; }
-    .mod:nth-child(3) .bar i { animation-delay: -1.7s; }
-    .mod:nth-child(4) .bar i { animation-delay: -2.3s; }
-    @keyframes load { from { width: 18%; } to { width: 86%; } }
 
     /* Ticker */
-    .ticker { position: relative; z-index: 2; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; font-size: 0.74rem; letter-spacing: 0.16em; color: var(--muted); background: rgba(11,10,8,0.6); }
+    .ticker { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; font-size: 0.74rem; letter-spacing: 0.16em; color: var(--muted); background: rgba(11,10,8,0.7); }
     .ticker div { display: inline-block; padding: 0.7rem 0; animation: tick 40s linear infinite; }
     .ticker b { color: var(--accent); font-weight: 500; margin: 0 1.4rem; }
     @keyframes tick { to { transform: translateX(-50%); } }
@@ -192,12 +225,33 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem;
       padding: 1.1rem var(--pad) calc(1.1rem + env(safe-area-inset-bottom));
       font-size: 0.72rem; letter-spacing: 0.08em; color: var(--muted);
+      background: rgba(11,10,8,0.7);
     }
     footer nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
     footer a { text-decoration: none; }
     footer a:hover { color: var(--accent); }
     .tag { color: var(--ink); }
 
+    /* Boot sequence */
+    #boot {
+      position: fixed; inset: 0; z-index: 50; background: var(--bg);
+      padding: 2rem var(--pad); font-size: 0.82rem; line-height: 1.8; color: var(--muted);
+      transition: opacity .35s ease, visibility .35s;
+    }
+    #boot .ok { color: var(--accent); }
+    #boot.gone { opacity: 0; visibility: hidden; }
+
+    @media (min-width: 1000px) {
+      main { grid-template-columns: minmax(0, 1fr) minmax(300px, 0.62fr); }
+      .copy { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+      .slot { position: static; grid-column: 2; grid-row: 1; min-height: 320px; }
+      .side { display: block; grid-column: 2; grid-row: 2; align-self: end; }
+    }
+    @media (max-width: 999px) {
+      main { position: relative; overflow-x: clip; }
+      .slot { top: 0; right: -18vw; width: 92vw; height: 92vw; max-height: 520px; max-width: 520px; }
+      .coords { display: none; }
+    }
     @media (max-width: 820px) {
       .modules { grid-template-columns: repeat(2, 1fr); }
       .status .clock { display: none; }
@@ -212,16 +266,22 @@
       .field { flex: 0 0 auto; }
       button { width: 100%; }
       .modules { margin-top: 2rem; }
+      .hud i { width: 14px; height: 14px; top: auto; }
+      .hud i:nth-child(1), .hud i:nth-child(2) { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .sweep, .glitch, .ticker div, .bar i, .dot, .caret { animation: none !important; }
+      .sweep, .glitch, .ticker div, .dot, .caret { animation: none !important; }
+      button:hover { animation: none; }
     }
   </style>
 </head>
 <body>
-  <canvas id="field" aria-hidden="true"></canvas>
+  <div id="boot" aria-hidden="true"></div>
+  <canvas id="ascii" aria-hidden="true"></canvas>
   <div class="crt" aria-hidden="true"></div>
   <div class="sweep" aria-hidden="true"></div>
+  <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="coords" aria-hidden="true">N 06.5244° · E 003.3792° // LAGOS NODE 01</div>
 
   <header>
     <a class="brand" href="/" aria-label="LUCID LABS LTD — home">
@@ -246,36 +306,50 @@
   </header>
 
   <main>
-    <p class="eyebrow">// LUCID LABS LTD &nbsp;·&nbsp; <b>EARLY ACCESS</b> &nbsp;·&nbsp; LAGOS, NG</p>
+    <div class="slot" id="slot" aria-hidden="true"></div>
+    <div class="copy">
+      <p class="eyebrow">// LUCID LABS LTD &nbsp;·&nbsp; <b>EARLY ACCESS</b> &nbsp;·&nbsp; LAGOS, NG</p>
 
-    <h1 id="headline" aria-label="Radical ideas. Turned into working reality.">
-      <span class="line" data-text="RADICAL IDEAS."></span>
-      <span class="line" data-text="TURNED INTO"></span>
-      <span class="line hot" data-text="WORKING REALITY."></span>
-    </h1>
-    <noscript><style>h1 .line::before { content: attr(data-text); }</style></noscript>
+      <h1 id="headline" aria-label="Radical ideas. Turned into working reality.">
+        <span class="line" aria-hidden="true">RADICAL IDEAS.</span>
+        <span class="line" aria-hidden="true">TURNED INTO</span>
+        <span class="line hot" aria-hidden="true">WORKING REALITY.</span>
+      </h1>
 
-    <p class="sub"><strong>Lots of tools. <span class="hot">Zero limits.</span></strong><br>Creative studio, AI tools and real engineering, all coming out of one lab. Get in before the doors open.</p>
+      <p class="sub"><strong>Lots of tools. <span class="hot">Zero limits.</span></strong><br>Creative studio, AI tools and real engineering, all coming out of one lab. Get in before the doors open.</p>
 
-    <section class="term" id="waitlist" aria-labelledby="wl-title">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span id="wl-title">./join --waitlist</span></div>
-      <form id="wl-form" novalidate>
-        <label class="field">
-          <span class="prompt" aria-hidden="true">&gt;</span>
-          <span class="hp" id="email-label">Email address</span>
-          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required aria-labelledby="email-label" aria-describedby="wl-out">
-        </label>
-        <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button type="submit" id="wl-btn">Join the waitlist ↵</button>
-      </form>
-      <div class="out" id="wl-out" role="status" aria-live="polite">No spam. One email when your access is ready.</div>
-    </section>
+      <section class="term" id="waitlist" aria-labelledby="wl-title">
+        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span id="wl-title">./join --waitlist</span><em>SECURE</em></div>
+        <form id="wl-form" novalidate>
+          <label class="field">
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <span class="hp" id="email-label">Email address</span>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required aria-labelledby="email-label" aria-describedby="wl-out">
+          </label>
+          <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit" id="wl-btn">Join the waitlist ↵</button>
+        </form>
+        <div class="out" id="wl-out" role="status" aria-live="polite">No spam. One email when your access is ready.</div>
+      </section>
+    </div>
+
+    <aside class="side" aria-hidden="true">
+      <div class="readout">
+        <div class="h"><span>SYS.READOUT</span><b>● LIVE</b></div>
+        <div class="row"><span>NODE</span><span>LAGOS-01</span></div>
+        <div class="row"><span>RENDER</span><span><b id="fps">--</b> FPS</span></div>
+        <div class="row"><span>SESSION</span><span id="uptime">00:00:00</span></div>
+        <div class="row"><span>MODULES</span><span><b>03</b>/04 ONLINE</span></div>
+        <div class="row"><span>SIGNAL</span><span id="sig">▂▃▅▇▅▃▂▁</span></div>
+        <div class="log" id="log"></div>
+      </div>
+    </aside>
 
     <div class="modules" aria-label="What the lab is building">
-      <div class="mod"><span class="n">[01]</span><h2>CREATIVE STUDIO</h2><span class="st">COMPILING</span><div class="bar"><i></i></div></div>
-      <div class="mod"><span class="n">[02]</span><h2>AI TOOLS</h2><span class="st">TRAINING</span><div class="bar"><i></i></div></div>
-      <div class="mod"><span class="n">[03]</span><h2>ENGINEERING</h2><span class="st">BUILDING</span><div class="bar"><i></i></div></div>
-      <div class="mod redacted"><span class="n">[04]</span><h2><span aria-hidden="true">████ ██████</span><span class="hp">Classified</span></h2><span class="st">ACCESS: WAITLIST</span><div class="bar"><i></i></div></div>
+      <div class="mod"><span class="n">[01]</span><h2>CREATIVE STUDIO</h2><span class="st">COMPILING</span><span class="ab" aria-hidden="true"></span></div>
+      <div class="mod"><span class="n">[02]</span><h2>AI TOOLS</h2><span class="st">TRAINING</span><span class="ab" aria-hidden="true"></span></div>
+      <div class="mod"><span class="n">[03]</span><h2>ENGINEERING</h2><span class="st">BUILDING</span><span class="ab" aria-hidden="true"></span></div>
+      <div class="mod redacted"><span class="n">[04]</span><h2><span aria-hidden="true">████ ██████</span><span class="hp">Classified</span></h2><span class="st">ACCESS: WAITLIST</span><span class="ab" aria-hidden="true"></span></div>
     </div>
   </main>
 
@@ -299,35 +373,69 @@
     var WAITLIST_ENDPOINT = "";
 
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var GLYPHS = "!<>-_\\/[]{}=+*^?#@$%&01";
+    function rnd(s) { return s[Math.floor(Math.random() * s.length)]; }
+    function esc(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
 
-    // ---- Headline types itself in ----
-    var lines = document.querySelectorAll("#headline .line");
-    var caret = document.createElement("span");
-    caret.className = "caret";
-    caret.setAttribute("aria-hidden", "true");
-    if (reduce) {
-      lines.forEach(function (l) { l.textContent = l.dataset.text; });
-      lines[lines.length - 1].appendChild(caret);
+    // ---- Boot sequence (once per visit, skipped for reduced motion) ----
+    var boot = document.getElementById("boot");
+    var booted = false;
+    try { booted = sessionStorage.getItem("ll-booted") === "1"; } catch (e) {}
+    function startPage() { decodeHeadline(); }
+    if (reduce || booted) {
+      boot.classList.add("gone");
+      startPage();
     } else {
-      var li = 0, ci = 0;
-      (function type() {
-        var l = lines[li];
-        l.textContent = l.dataset.text.slice(0, ++ci);
-        l.appendChild(caret);
-        if (ci >= l.dataset.text.length) {
-          if (li === lines.length - 1) { l.classList.add("glitch"); return; }
-          li++; ci = 0; setTimeout(type, 260); return;
-        }
-        setTimeout(type, 38 + Math.random() * 45);
+      try { sessionStorage.setItem("ll-booted", "1"); } catch (e) {}
+      var BOOT = [
+        "LUCID LABS LTD // LAB-OS v26.12",
+        "> mounting /lab ................ <span class=ok>OK</span>",
+        "> loading creative_studio ...... <span class=ok>OK</span>",
+        "> loading ai_tools ............. <span class=ok>OK</span>",
+        "> loading engineering .......... <span class=ok>OK</span>",
+        "> module [04] .................. <span class=ok>CLASSIFIED</span>",
+        "> opening waitlist ............. <span class=ok>READY</span>"
+      ];
+      var bi = 0, finished = false;
+      function finish() { if (finished) return; finished = true; boot.classList.add("gone"); startPage(); }
+      (function bootLine() {
+        if (finished) return;
+        if (bi >= BOOT.length) { setTimeout(finish, 220); return; }
+        boot.insertAdjacentHTML("beforeend", "<div>" + BOOT[bi++] + "</div>");
+        setTimeout(bootLine, 95);
       })();
+      boot.addEventListener("click", finish);
+      setTimeout(finish, 2500);
+    }
+
+    // ---- Headline decodes from scrambled glyphs ----
+    function decodeHeadline() {
+      var lines = document.querySelectorAll("#headline .line");
+      var caret = document.createElement("span");
+      caret.className = "caret";
+      var last = lines[lines.length - 1];
+      if (reduce) { last.appendChild(caret); return; }
+      lines.forEach(function (l, n) {
+        var text = l.textContent, start = performance.now() + n * 220, dur = 650;
+        l.textContent = "";
+        (function step(now) {
+          var p = Math.max(0, Math.min(1, (now - start) / dur));
+          var fixed = Math.floor(p * text.length), html = "";
+          for (var i = 0; i < text.length; i++) {
+            if (i < fixed || text[i] === " ") html += text[i];
+            else html += now < start ? "" : '<span class="sc">' + esc(rnd(GLYPHS)) + "</span>";
+          }
+          l.innerHTML = html;
+          if (p < 1) requestAnimationFrame(step);
+          else if (l === last) { l.appendChild(caret); l.classList.add("glitch"); }
+        })(performance.now());
+      });
     }
 
     // ---- Lagos clock ----
     var clock = document.getElementById("clock");
     function tickClock() {
-      try {
-        clock.textContent = "LAGOS " + new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour12: false }) + " WAT";
-      } catch (e) {}
+      try { clock.textContent = "LAGOS " + new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour12: false }) + " WAT"; } catch (e) {}
     }
     tickClock(); setInterval(tickClock, 1000);
 
@@ -336,35 +444,121 @@
     var run = words.map(function (w) { return w + "<b>//</b>"; }).join("");
     document.getElementById("ticker").innerHTML = run + run;
 
-    // ---- Signal field: an amber dot grid with a slow wave and a pointer ripple ----
-    var cv = document.getElementById("field"), cx = cv.getContext("2d");
-    var W, H, dpr, gap, px = -1e4, py = -1e4;
+    // ---- ASCII loading bars on the tiles ----
+    var bars = Array.prototype.map.call(document.querySelectorAll(".mod .ab"), function (el, i) {
+      return { el: el, v: 0.2 + i * 0.17, d: 1 };
+    });
+    function drawBars() {
+      bars.forEach(function (b) {
+        var n = 14, f = Math.round(b.v * n);
+        b.el.textContent = "[" + "█".repeat(f) + "░".repeat(n - f) + "]";
+      });
+    }
+    drawBars();
+    if (!reduce) setInterval(function () {
+      bars.forEach(function (b) {
+        b.v += b.d * (0.02 + Math.random() * 0.05);
+        if (b.v > 0.95) { b.v = 0.95; b.d = -1; }
+        if (b.v < 0.12) { b.v = 0.12; b.d = 1; }
+      });
+      drawBars();
+    }, 140);
+
+    // ---- Readout (desktop) ----
+    var t0 = Date.now(), fpsEl = document.getElementById("fps"), upEl = document.getElementById("uptime");
+    var sigEl = document.getElementById("sig"), logEl = document.getElementById("log");
+    var SIG = "▁▂▃▄▅▆▇", LOG = ["sync creative_studio", "warm ai_tools cache", "calibrate engineering rig", "ping lagos-01", "encrypt waitlist channel", "compile next release", "module [04] ████"];
+    var logLines = [];
+    setInterval(function () {
+      var s = Math.floor((Date.now() - t0) / 1000);
+      upEl.textContent = [s / 3600, (s / 60) % 60, s % 60].map(function (x) { return String(Math.floor(x)).padStart(2, "0"); }).join(":");
+      if (!reduce) {
+        var sig = ""; for (var i = 0; i < 8; i++) sig += rnd(SIG);
+        sigEl.textContent = sig;
+      }
+    }, 1000);
+    function addLog() {
+      var next; do { next = "> " + rnd(LOG) + " … ok"; } while (next === logLines[logLines.length - 1]);
+      logLines.push(next);
+      if (logLines.length > 2) logLines.shift();
+      logEl.textContent = logLines.join("\n");
+      logEl.style.whiteSpace = "pre";
+    }
+    addLog(); addLog();
+    if (!reduce) setInterval(addLog, 2200);
+
+    // ---- Spinning ASCII torus, drawn where the #slot element sits ----
+    var cv = document.getElementById("ascii"), ctx = cv.getContext("2d");
+    var slot = document.getElementById("slot");
+    var CHARS = ".,-~:;=!*#$@";
+    var A = 1.0, B = 0.4, tiltX = 0, tiltY = 0, W, H, dpr, fontPx, cellW, cellH;
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * dpr; cv.height = H * dpr;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gap = W < 600 ? 22 : 28;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fontPx = W < 700 ? 11 : 13;
+      ctx.font = "700 " + fontPx + "px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      cellW = ctx.measureText("@").width || fontPx * 0.6;
+      cellH = Math.round(fontPx * 1.15);
     }
-    function draw(t) {
-      cx.clearRect(0, 0, W, H);
-      for (var y = gap / 2; y < H; y += gap) {
-        for (var x = gap / 2; x < W; x += gap) {
-          var wave = Math.sin(x * 0.012 + t * 0.0006) * Math.cos(y * 0.015 - t * 0.0004);
-          var d = Math.hypot(x - px, y - py);
-          var near = Math.max(0, 1 - d / 180);
-          var a = 0.06 + 0.10 * (wave + 1) / 2 + near * 0.55;
-          var r = 1 + near * 1.6;
-          cx.fillStyle = "rgba(255,176,0," + a.toFixed(3) + ")";
-          cx.fillRect(x - r / 2, y - r / 2, r, r);
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      var r = slot.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > H || r.width === 0) return;
+      var radius = Math.min(r.width, r.height) * 0.47;
+      var cols = Math.ceil(radius * 2.2 / cellW), rows = Math.ceil(radius * 2.2 / cellH);
+      var ox = r.left + r.width / 2 - (cols * cellW) / 2, oy = r.top + r.height / 2 - (rows * cellH) / 2;
+      var buf = new Array(cols * rows).fill(" "), zb = new Float32Array(cols * rows);
+      var R1 = 1, R2 = 2, K2 = 5, K1 = radius * K2 / (R1 + R2) * 0.92;
+      var a = A + tiltY, b = B + tiltX;
+      var cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b);
+      for (var j = 0; j < 6.283; j += 0.07) {
+        var ct = Math.cos(j), st = Math.sin(j);
+        for (var i = 0; i < 6.283; i += 0.02) {
+          var sp = Math.sin(i), cp = Math.cos(i);
+          var cx2 = R2 + R1 * ct, cy2 = R1 * st;
+          var x = cx2 * (cB * cp + sA * sB * sp) - cy2 * cA * sB;
+          var y = cx2 * (sB * cp - sA * cB * sp) + cy2 * cA * cB;
+          var z = K2 + cA * cx2 * sp + cy2 * sA, ooz = 1 / z;
+          var xp = Math.floor(cols / 2 + K1 * ooz * x / cellW);
+          var yp = Math.floor(rows / 2 - K1 * ooz * y / cellH);
+          if (xp < 0 || xp >= cols || yp < 0 || yp >= rows) continue;
+          var L = cp * ct * sB - cA * ct * sp - sA * st + cB * (cA * st - ct * sA * sp);
+          if (L > 0) {
+            var k = xp + yp * cols;
+            if (ooz > zb[k]) { zb[k] = ooz; buf[k] = CHARS[Math.max(0, Math.min(11, Math.floor(L * 8)))]; }
+          }
         }
       }
-      if (!reduce) requestAnimationFrame(draw);
+      ctx.textBaseline = "top";
+      ctx.font = "700 " + fontPx + "px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.shadowColor = "rgba(255,176,0,0.55)";
+      ctx.shadowBlur = W < 1000 ? 0 : 6;
+      ctx.fillStyle = W < 1000 ? "rgba(255,176,0,0.30)" : "rgba(255,176,0,0.75)";
+      for (var row = 0; row < rows; row++) {
+        var line = buf.slice(row * cols, (row + 1) * cols).join("");
+        if (line.trim()) ctx.fillText(line, ox, oy + row * cellH);
+      }
+    }
+    var lastT = 0, frames = 0, fpsT = 0;
+    function loop(t) {
+      if (t - lastT > 33) {
+        A += 0.045; B += 0.022;
+        frame(); lastT = t; frames++;
+      }
+      if (t - fpsT > 1000) { fpsEl.textContent = frames; frames = 0; fpsT = t; }
+      requestAnimationFrame(loop);
     }
     size();
-    window.addEventListener("resize", function () { size(); if (reduce) draw(0); });
-    window.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; }, { passive: true });
-    if (reduce) draw(0); else requestAnimationFrame(draw);
+    window.addEventListener("resize", function () { size(); if (reduce) frame(); });
+    window.addEventListener("scroll", function () { if (reduce) frame(); }, { passive: true });
+    window.addEventListener("pointermove", function (e) {
+      tiltX = (e.clientX / W - 0.5) * 0.8;
+      tiltY = (e.clientY / H - 0.5) * 0.8;
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { size(); if (reduce) frame(); });
+    if (reduce) { frame(); fpsEl.textContent = "—"; } else requestAnimationFrame(loop);
 
     // ---- Waitlist form ----
     var form = document.getElementById("wl-form");
@@ -373,8 +567,10 @@
     var out = document.getElementById("wl-out");
     var box = document.getElementById("waitlist");
     var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var spin = null;
 
     function say(html) { out.innerHTML = html; }
+    function stopSpin() { if (spin) { clearInterval(spin); spin = null; } }
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -389,7 +585,9 @@
         return;
       }
       btn.disabled = true;
-      say('<span class="hot">&gt;</span> transmitting…');
+      var f = 0, SP = "|/-\\";
+      say('<span class="hot">&gt;</span> transmitting <span id="sp">|</span>');
+      spin = setInterval(function () { var s = document.getElementById("sp"); if (s) s.textContent = SP[++f % 4]; }, 90);
       var params = new URLSearchParams(location.search);
       var body = new URLSearchParams({
         email: email,
@@ -401,6 +599,7 @@
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (!res || !res.ok) throw new Error((res && res.error) || "failed");
+          stopSpin();
           box.classList.add("done");
           say(
             '<span class="ok">&gt; ACCESS REQUEST LOGGED.</span><br>' +
@@ -409,6 +608,7 @@
           );
         })
         .catch(function () {
+          stopSpin();
           btn.disabled = false;
           say('<span class="err">&gt; CONNECTION LOST.</span> Please try again in a moment.');
         });
