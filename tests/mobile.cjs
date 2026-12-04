@@ -8,7 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const edge = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const page = pathToFileURL(path.resolve(__dirname, '../website/index.html')).href;
+const page = pathToFileURL(path.resolve(__dirname, '../website/lab/index.html')).href;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lucid-site-test-'));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
