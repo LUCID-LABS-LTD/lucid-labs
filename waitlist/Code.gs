@@ -1,30 +1,18 @@
-/**
- * LUCID LABS LTD — waitlist receiver.
- * Paste into a Google Apps Script project bound to the waitlist Google Sheet,
- * then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
- * Each signup becomes one row: time (Lagos), email, source, referrer.
- */
-var SHEET_NAME = 'Waitlist';
-
+// LUCID LABS LTD waitlist. Creates the "Lucid Labs Waitlist" sheet in your Drive by itself.
 function doPost(e) {
   var p = (e && e.parameter) || {};
-  // Bots fill the hidden "company" field; pretend it worked and save nothing.
-  if (p.company) return reply({ ok: true });
-
+  if (p.company) return reply({ ok: true }); // bot trap
   var email = String(p.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return reply({ ok: false, error: 'invalid_email' });
   }
-
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var sheet = getSheet();
     var last = sheet.getLastRow();
-    if (last > 1) {
-      var found = sheet.getRange(2, 2, last - 1, 1)
-        .createTextFinder(email).matchEntireCell(true).findNext();
-      if (found) return reply({ ok: true, duplicate: true });
+    if (last > 1 && sheet.getRange(2, 2, last - 1, 1).createTextFinder(email).matchEntireCell(true).findNext()) {
+      return reply({ ok: true, duplicate: true });
     }
     sheet.appendRow([
       Utilities.formatDate(new Date(), 'Africa/Lagos', 'yyyy-MM-dd HH:mm:ss'),
@@ -39,12 +27,21 @@ function doPost(e) {
 }
 
 function doGet() {
-  return reply({ ok: true, service: 'lucid-labs-waitlist' });
+  getSheet();
+  return reply({ ok: true, sheet: 'Lucid Labs Waitlist' });
 }
 
 function getSheet() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('SHEET_ID');
+  var ss;
+  if (id) {
+    ss = SpreadsheetApp.openById(id);
+  } else {
+    ss = SpreadsheetApp.create('Lucid Labs Waitlist');
+    props.setProperty('SHEET_ID', ss.getId());
+  }
+  var sheet = ss.getSheets()[0];
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Joined (WAT)', 'Email', 'Source', 'Referrer']);
     sheet.setFrozenRows(1);
@@ -54,6 +51,5 @@ function getSheet() {
 }
 
 function reply(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
